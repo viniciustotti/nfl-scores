@@ -35,6 +35,25 @@ test('service worker: a escrita no cache estende a vida do worker (waitUntil rec
   handlers.fetch({request: {method: 'GET', url: 'https://site.api.espn.com/x', mode: 'cors'}, respondWith: () => { outside = true; }, waitUntil() {}});
   assert.equal(outside, false);
 });
+test('service worker: stale-while-revalidate devolve o cache na hora e atualiza em segundo plano', async () => {
+  const handlers = {}; const written = []; const extended = [];
+  const cachedRes = {ok: true, fromCache: true};
+  const netRes = {ok: true, fromNet: true, clone() { return this; }};
+  const cache = {put: async (req) => { written.push(req.url); }, addAll: async () => {}};
+  const sandbox = {
+    self: {addEventListener: (t, f) => { handlers[t] = f; }, skipWaiting: () => {}, clients: {claim: () => {}}},
+    caches: {open: async () => cache, match: async () => cachedRes, keys: async () => [], delete: async () => true},
+    fetch: async () => netRes,
+    location: {origin: 'http://site.test'}, URL, Response: {error: () => 'erro'}
+  };
+  vm.runInNewContext(read('sw.js'), sandbox);
+  let responded;
+  handlers.fetch({request: {method: 'GET', url: 'http://site.test/styles.css', mode: 'cors'}, respondWith: p => { responded = p; }, waitUntil: p => extended.push(p)});
+  const out = await responded;
+  assert.equal(out.fromCache, true, 'devolve imediatamente do cache');
+  await Promise.all(extended);
+  assert.deepEqual(written, ['http://site.test/styles.css'], 'revalida e atualiza o cache em segundo plano');
+});
 test('service worker: a versão do cache tem o formato esperado', () => {
   assert.match(read('sw.js'), /const CACHE = 'nfl-shell-v\d+'/);
 });

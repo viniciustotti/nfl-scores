@@ -33,6 +33,7 @@ function normTeam(c = {}){
     score: num(c.score?.value ?? c.score?.displayValue ?? c.score),
     record: recs[0]?.summary || recs[0]?.displayValue || '',
     winner: !!c.winner,
+    timeouts: num(c.timeoutsRemaining),
     linescores: (c.linescores || []).map(l => l.displayValue ?? l.value)
   };
 }
@@ -40,19 +41,25 @@ function normTeam(c = {}){
 function normGame(ev){
   const comp = ev.competitions?.[0] || ev, st = ev.status || comp.status || {}, type = st.type || {};
   const cs = comp.competitors || [], sit = comp.situation || {};
-  const home = normTeam(cs.find(c => c.homeAway === 'home')), away = normTeam(cs.find(c => c.homeAway === 'away'));
+  const homeRaw = cs.find(c => c.homeAway === 'home'), awayRaw = cs.find(c => c.homeAway === 'away');
+  const home = normTeam(homeRaw), away = normTeam(awayRaw);
   const state = type.state || 'pre';
   if (state === 'pre') home.score = away.score = null;
+  if (home.timeouts == null && sit.homeTimeouts != null) home.timeouts = num(sit.homeTimeouts);
+  if (away.timeouts == null && sit.awayTimeouts != null) away.timeouts = num(sit.awayTimeouts);
   // Se a ESPN não marcar o vencedor, deduz pelo placar.
   if (state === 'post' && !home.winner && !away.winner && home.score !== away.score)
     (home.score > away.score ? home : away).winner = true;
+  const possComp = cs.find(c => c.possession === true);
+  const poss = sit.possession ? String(sit.possession) : possComp ? String(possComp.team?.id ?? possComp.team?.abbreviation ?? '') : null;
   return {
     id: String(ev.id ?? comp.id), date: new Date(ev.date || comp.date), state, status: type.name || '',
     detail: type.shortDetail || type.detail || '',
     venue: comp.venue?.fullName || '',
     tv: comp.broadcasts?.[0]?.names?.[0] || comp.broadcasts?.[0]?.media?.shortName || '',
-    poss: sit.possession ? String(sit.possession) : null,
+    poss: poss || null,
     dd: sit.downDistanceText || sit.shortDownDistanceText || '',
+    redZone: !!sit.isRedZone,
     home, away
   };
 }
@@ -101,7 +108,32 @@ function normDetail(s, id){
     result: d.displayResult || d.result || '', desc: d.description || '', score: !!d.isScore
   })).reverse();
 
-  return {game: g, plays, stats, leaders, drives, players};
+  // Drive atual ao vivo (última jogada, jogadas da campanha e red zone).
+  const cd = s.drives?.current, cdRawPlays = cd?.plays || [];
+  const lastRaw = cdRawPlays.at(-1);
+  const sitLastText = s.header?.competitions?.[0]?.situation?.lastPlay?.text;
+  if (g.state === 'in') {
+    if (!g.dd) g.dd = lastRaw?.end?.shortDownDistanceText || lastRaw?.end?.downDistanceText || '';
+    const yte = num(lastRaw?.end?.yardsToEndzone);
+    if (!g.redZone && yte != null && yte > 0 && yte <= 20) g.redZone = true;
+  }
+  const cplays = cdRawPlays.filter(p => p.text).map(p => ({
+    q: p.period?.number, clock: p.clock?.displayValue || '', text: String(p.text).trim(),
+    dd: p.start?.shortDownDistanceText || p.start?.downDistanceText || ''
+  }));
+  const currentDrive = g.state === 'in' && (cd || sitLastText) ? {
+    team: cd?.team?.abbreviation || '',
+    desc: cd?.description || '',
+    lastPlay: cplays.at(-1) || (sitLastText ? {q: null, clock: '', text: String(sitLastText).trim(), dd: ''} : null),
+    plays: [...cplays].reverse()
+  } : null;
+
+  // Clima no estádio (estádios abertos): temperaturas em °F e rajadas em mph na ESPN.
+  const w = s.gameInfo?.weather;
+  const weather = w ? {tempF: num(w.temperature), precip: num(w.precipitation), gustMph: num(w.gust)} : null;
+  const cleanWeather = weather && (weather.tempF != null || weather.precip != null || weather.gustMph != null) ? weather : null;
+
+  return {game: g, plays, stats, leaders, drives, players, weather: cleanWeather, currentDrive};
 }
 
 function normStanding(e){
@@ -110,7 +142,7 @@ function normStanding(e){
   return {
     id: String(t.id ?? t.abbreviation), abbr: t.abbreviation || '?', name: t.shortDisplayName || t.name || st[0] || '',
     logo: t.logos?.[0]?.href || '', color: '#' + (st[1] || '555555'),
-    seed: Number(v.playoffSeed) || 99,
+    seed: Number(v.playoffSeed) || 99, clincher: v.clincher || '',
     record: v.overall || '', pct: v.winPercent || '', pf: v.pointsFor || '', pa: v.pointsAgainst || '',
     diff: v.differential || v.pointDifferential || '', streak: (v.streak || '').replace(/^W/, 'V').replace(/^L/, 'D').replace(/^T/, 'E'),   // W3 -> V3, L1 -> D1
     home: v.Home || '', road: v.Road || '', div: v['vs. Div.'] || '', conf: v['vs. Conf.'] || ''
@@ -145,5 +177,28 @@ export async function getStandings(){
       name: c.abbreviation || c.name,
       divisions: (c.children || []).map(d => ({name: d.name, teams: (d.standings?.entries || []).map(normStanding)}))
     }))
+  };
+}
+
+// Agenda da temporada de um time (sigla ESPN, ex: SEA).
+export async function getSchedule(teamAbbr){
+  const ab = String(teamAbbr || 'SEA').toUpperCase();
+  const slug = TEAMS[ab] ? ab.toLowerCase() : 'sea';
+  const raw = demo ? demo.schedule(ab) : await getJSON(`${API}/teams/${slug}/schedule`);
+  const games = (raw.events || []).map(ev => ({
+    ...normGame(ev),
+    week: num(ev.week?.number),
+    seasonType: num(ev.seasonType?.type) ?? 2
+  }));
+  return {
+    season: raw.season?.displayName || String(raw.season?.year || ''),
+    team: {
+      abbr: raw.team?.abbreviation || ab,
+      name: raw.team?.displayName || TEAMS[ab]?.[0] || ab,
+      record: raw.team?.recordSummary || '',
+      standing: raw.team?.standingSummary || ''
+    },
+    byeWeek: num(raw.byeWeek),
+    games
   };
 }

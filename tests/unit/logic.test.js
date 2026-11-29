@@ -40,10 +40,11 @@ test('pollDelay: com jogos mais adiante, acorda quando a janela de 2 h abre (mí
   assert.equal(pollDelay({games: [game('pre', 20 * HOUR)], now}), 30 * MIN, 'não mais que 30 min');
   assert.equal(pollDelay({games: [game('pre', 20 * HOUR), game('pre', 2 * HOUR + 5 * MIN)], now}), 5 * MIN, 'usa o jogo mais próximo');
 });
-test('pollDelay: sem polling quando tudo terminou, aba oculta, ou tela de classificação', () => {
+test('pollDelay: sem polling quando tudo terminou, aba oculta, classificação ou agenda', () => {
   assert.equal(pollDelay({games: [game('post', -5 * HOUR)], now}), 0);
   assert.equal(pollDelay({games: [game('in', 0)], hidden: true, now}), 0);
   assert.equal(pollDelay({view: 'standings', games: [game('in', 0)], now}), 0);
+  assert.equal(pollDelay({view: 'schedule', games: [game('in', 0)], now}), 0);
 });
 test('pollDelay: erro tenta de novo em 60 s, mesmo sem jogos', () => {
   assert.equal(pollDelay({error: true, games: [], now}), 60e3);

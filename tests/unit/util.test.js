@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tr, statusHTML, periodLabel, dayLabel, fullLabel, esc, divName, textOn, colorDist, loses, banner} from '../../js/util.js';
+import {tr, statusHTML, periodLabel, dayLabel, fullLabel, esc, divName, textOn, colorDist, loses, banner, fmtWeather, metaBar} from '../../js/util.js';
 
 const g = (over = {}) => ({state: 'pre', status: 'STATUS_SCHEDULED', detail: '', date: new Date('2099-01-01T18:00:00Z'), home: {}, away: {}, ...over});
 
@@ -72,4 +72,14 @@ test('banner: mostra a hora dos últimos dados só quando existe', () => {
   assert.doesNotMatch(banner({error: true, updatedAt: null}), /Mostrando dados/);
   assert.match(banner({demo: true}), /Modo demo/);
   assert.equal(banner({}), '');
+});
+test('fmtWeather: converte °F para °C, mph para km/h e omite campos vazios', () => {
+  assert.equal(fmtWeather({tempF: 48, precip: 80, gustMph: 38}), '9 °C, chuva 80%, vento 61 km/h');
+  assert.equal(fmtWeather({tempF: 68, precip: 0, gustMph: null}), '20 °C');
+  assert.equal(fmtWeather(null), '');
+});
+test('metaBar: mostra horário quando disponível e botão de atualizar', () => {
+  assert.match(metaBar({updatedAt: Date.parse('2026-11-22T15:42:00Z')}), /Atualizado às .*id="refresh"/);
+  assert.doesNotMatch(metaBar({updatedAt: null}), /Atualizado às/);
+  assert.match(metaBar({updatedAt: null}), /id="refresh"/);
 });

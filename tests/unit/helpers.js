@@ -11,7 +11,10 @@ export function mockFetch(data){
   globalThis.fetch = async url => {
     calls.push(String(url));
     const u = String(url);
-    const body = u.includes('/standings') ? data.standings : u.includes('/summary') ? data.summary : data.scoreboard;
+    const body = u.includes('/standings') ? data.standings
+      : u.includes('/summary') ? data.summary
+      : u.includes('/schedule') ? data.schedule
+      : data.scoreboard;
     if (body === undefined) throw new TypeError('rede indisponível (simulada)');
     return {ok: true, status: 200, json: async () => body};
   };

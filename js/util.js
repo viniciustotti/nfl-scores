@@ -21,6 +21,7 @@ export const PLAYER_CATS = [['passing','Passe'],['rushing','Corrida'],['receivin
 const DIV_PT = {East: 'Leste', North: 'Norte', South: 'Sul', West: 'Oeste'};
 export const divName = n => String(n).replace(/\b(East|North|South|West)\b/, m => DIV_PT[m]);   // "AFC East" -> "AFC Leste"
 export const POST_WEEKS = {1:'Wild Card',2:'Divisional',3:'Final de conferência',4:'Pro Bowl',5:'Super Bowl'};
+export const CLINCHERS = {'*':'Líder da conferência e folga', z:'Campeão da divisão', y:'Vaga garantida (Wild Card)', x:'Classificado aos playoffs', e:'Eliminado'};
 
 // ================= DOM e texto =================
 export const $ = s => document.querySelector(s);
@@ -49,6 +50,20 @@ export function applyAccent(fav){
   const root = document.documentElement.style;
   root.setProperty('--accent', '#' + c);
   root.setProperty('--on-accent', lum(c) > .3 ? '#0a1117' : '#ffffff');
+}
+export function applyTheme(theme){
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  const src = typeof document !== 'undefined' && document.querySelector('.masthead source');
+  if (src) src.media = theme === 'dark' ? 'all' : theme === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
+}
+export function fmtWeather(w){
+  if (!w) return '';
+  const parts = [];
+  if (w.tempF != null) parts.push(`${Math.round((w.tempF - 32) * 5 / 9)} °C`);
+  if (w.precip != null && w.precip > 0) parts.push(`chuva ${Math.round(w.precip)}%`);
+  if (w.gustMph != null && w.gustMph > 0) parts.push(`vento ${Math.round(w.gustMph * 1.60934)} km/h`);
+  return parts.join(', ');
 }
 
 // ================= Peças de HTML compartilhadas =================
@@ -105,4 +120,7 @@ export function banner(S){
   if (S.demo) h += `<p class="notice" role="status">Modo demo: <strong>dados de exemplo</strong> (jogos e placares inventados), só para desenvolvimento.</p>`;
   if (S.error) h += `<p class="notice err" role="status">${S.updatedAt ? `Mostrando dados de ${fmtTime.format(S.updatedAt)}. ` : ''}Não foi possível atualizar; tentando de novo…</p>`;
   return h;
+}
+export function metaBar(S){
+  return `<div class="meta"><span>${S.updatedAt ? `Atualizado às ${fmtTime.format(S.updatedAt)}` : ''}</span><button id="refresh" data-k="refresh" aria-label="Atualizar agora" title="Atualizar agora">↺</button></div>`;
 }

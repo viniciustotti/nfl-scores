@@ -5,8 +5,8 @@ export const fixture = n => JSON.parse(readFileSync(fileURLToPath(new URL(`../fi
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 // Troca a ESPN, as fontes e os logos por respostas locais. Devolve um contador de chamadas e um "modo falha".
-export async function mockEspn(page, {scoreboard = fixture('scoreboard'), summary = null, fail = false} = {}){
-  const calls = {scoreboard: 0, summary: 0, standings: 0};
+export async function mockEspn(page, {scoreboard = fixture('scoreboard'), summary = null, standings = null, schedule = null, fail = false} = {}){
+  const calls = {scoreboard: 0, summary: 0, standings: 0, schedule: 0};
   const state = {fail};
   const json = (route, body) => route.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
   await page.route('**/site.api.espn.com/**', route => {
@@ -17,7 +17,8 @@ export async function mockEspn(page, {scoreboard = fixture('scoreboard'), summar
     if (u.includes('/summary')) { calls.summary++; if (summary) return json(route, summary);
       const id = new URL(u).searchParams.get('event');
       const f = {401873071: 'summary-post', 401873078: 'summary-pre'}[id]; return f ? json(route, fixture(f)) : route.fulfill({status: 404, body: '{}'}); }
-    if (u.includes('/standings')) { calls.standings++; return json(route, fixture('standings')); }
+    if (u.includes('/standings')) { calls.standings++; return json(route, standings || fixture('standings')); }
+    if (u.includes('/schedule')) { calls.schedule++; return json(route, schedule || fixture('schedule')); }
     return route.fulfill({status: 404, body: '{}'});
   });
   await page.route('**/a.espncdn.com/**', route => route.fulfill({status: 200, contentType: 'image/png', body: PNG}));

@@ -30,15 +30,27 @@ body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-3)/1.5 var(--t
 .views a{display:inline-flex;align-items:center;min-height:44px;padding:0 5px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:2px solid transparent}
 .views a.on{color:var(--ink);border-bottom-color:var(--ink)}
 .week{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
-body[data-view=standings] .week,body[data-view=game] .week{visibility:hidden}
+body[data-view=standings] .week,body[data-view=game] .week,body[data-view=schedule] .week{visibility:hidden}
 .week span{font:600 var(--fs-4) var(--display);min-width:4.5em;text-align:center;white-space:nowrap}
 button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;cursor:pointer}
 button{min-width:44px;font-size:var(--fs-4)}
 button:disabled{opacity:.35;cursor:default}
 select{padding:0 10px;font-size:var(--fs-3);background:var(--card)}
 .week button{border-color:transparent}
+#cur-wk{font-size:var(--fs-2);font-weight:600;color:var(--muted);padding:0 10px;min-width:0;border-color:var(--line)}
+#cur-wk[hidden]{display:none}
+#theme{border-color:transparent;color:var(--muted);font-size:var(--fs-4);padding:0}
+#theme:hover,#cur-wk:hover{color:var(--ink)}
 
-main{max-width:var(--w);margin:auto;padding:12px var(--pad) 56px}
+main{max-width:var(--w);margin:auto;padding:12px var(--pad) 40px}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:var(--fs-1);margin:0 0 8px}
+#refresh{border-color:transparent;color:var(--muted);font-size:var(--fs-4);min-width:36px;min-height:36px;padding:0}
+#refresh:hover{color:var(--ink)}
+.game-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+.game-top .back{margin:0}
+.game-top .meta{margin:0}
+.site-foot{max-width:var(--w);margin:0 auto;padding:14px var(--pad) 36px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:var(--fs-2)}
+.site-foot select{min-height:38px;font-size:var(--fs-2);padding:0 8px;color:var(--muted);background:transparent}
 .notice{border-left:4px solid var(--muted);padding:6px 12px;color:var(--muted);font-size:var(--fs-2);margin:0 0 12px}
 .notice.err{border-left-color:var(--live);color:var(--ink)}
 .empty{color:var(--muted);padding:16px 0}
@@ -76,6 +88,9 @@ img.logo{background:none}
 .g.fav .abbr{font-size:var(--fs-5)}.g.fav .sc{font-size:var(--fs-6)}
 .g.fav .tm{grid-template-columns:44px minmax(0,1fr) auto}.g.fav .logo{width:44px;height:44px}
 .bye{margin:0;padding:8px 12px;border-left:6px solid var(--accent);font-weight:600}
+.bye-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bye-link{color:var(--muted);font-size:var(--fs-2);font-weight:600;text-decoration:none;padding:8px 0;white-space:nowrap}
+.bye-link:hover{color:var(--ink)}
 
 /* detalhe do jogo */
 .back{padding:0 14px;margin:4px 0 12px;font-size:var(--fs-3)}
@@ -84,6 +99,12 @@ img.logo{background:none}
 .hero .away{background:var(--ca);color:var(--ta)}
 .hero .home{background:var(--ch);color:var(--th)}
 .hero .logo{width:64px;height:64px;background:#fff;padding:7px;margin-bottom:6px}
+.habbr{display:inline-flex;align-items:center;gap:6px}
+.hposs{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.tos{display:inline-flex;gap:4px;margin-top:6px}
+.tos i{width:12px;height:3px;border-radius:2px;background:currentColor;opacity:.28}
+.tos i.on{opacity:.95}
+.rz{background:var(--live);color:#fff;font:700 var(--fs-1)/1 var(--display);letter-spacing:.06em;padding:3px 7px;border-radius:4px}
 .hero .abbr{font-size:var(--fs-5)}
 .hero .nm{display:block;font-size:var(--fs-2)}
 .hero .rc{font:600 var(--fs-3) var(--display)}
@@ -92,6 +113,10 @@ img.logo{background:none}
 .big{font:700 var(--fs-7)/1 var(--display);font-variant-numeric:tabular-nums;display:flex;gap:12px;align-items:center;justify-content:center}
 .big i{font-style:normal;color:#8c9ba7;font-size:.5em}
 .big .lose{color:#8c9ba7}
+.live-drive .last-play{margin:6px 0 0;line-height:1.45}
+.cd-plays{margin-top:10px}
+.cd-plays summary{cursor:pointer;color:var(--muted);font-size:var(--fs-2);font-weight:600}
+.cd-plays .plays li{grid-template-columns:4.6em minmax(0,1fr)}
 @media(max-width:480px){.hero .logo{width:44px;height:44px;padding:5px}.hero .side{padding:16px 6px}.mid{padding:12px 10px}.big{gap:6px}}
 
 /* abas discretas: texto + sublinhado */
@@ -147,9 +172,27 @@ details[open].card summary h3::after{content:" ▴"}
 .tm2{display:inline-flex;align-items:center;gap:8px}
 .tm2 .logo{width:24px;height:24px;font-size:var(--fs-1)}
 .tm2 b{font:700 var(--fs-4) var(--display)}
+.cl{color:var(--muted);font-size:var(--fs-1);font-weight:600}
 .seed{color:var(--muted);min-width:1.4em;text-align:right;font-size:var(--fs-2)}
 .stand tr.me td{background:color-mix(in srgb,var(--accent) 16%,var(--bg))}
 .stand tr.cut td{border-top:2px dashed var(--muted)}
+
+/* agenda do time favorito */
+.sched-head{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.sched-head .logo{width:44px;height:44px}
+.sched-head h2{margin:0;font-size:var(--fs-5)}
+.sched-head p{margin:2px 0 0}
+.g.sched{grid-template-columns:5.8rem minmax(0,1fr) auto;align-items:center}
+.g.sched .info{grid-row:auto;padding-top:0}
+.wk-tag{font-weight:600;color:var(--ink)}
+.sched-opp{display:flex;align-items:center;gap:8px;min-width:0}
+.side-tag{color:var(--muted);font-size:var(--fs-1);min-width:1.6em;text-align:center}
+.opp-nm{color:var(--muted);font-size:var(--fs-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sched-res{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.sched-res .sc{font-size:var(--fs-4)}
+.res-badge{font:700 var(--fs-2)/1 var(--display);min-width:1.5em;text-align:center;padding:3px 5px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.res-badge.w{color:var(--ink);border-color:var(--ink)}
+.sched-bye{margin:8px 0}
 
 /* Telas de toque (celular, deitado ou não, e tablet): fundo sólido, sem blur. No Chrome para Android a camada
    que o blur cria às vezes não é pintada, e a barra some deixando só o espaço até a próxima repintura. */
@@ -158,13 +201,16 @@ details[open].card summary h3::after{content:" ▴"}
 /* celular: cabeçalho em 2 linhas e sem fixar no topo; cartão do favorito com o status em cima */
 @media(max-width:600px){
   .top{position:static}
-  .week{margin-inline-start:0}
-  #fav{margin-inline-start:auto;max-width:9.25rem}
+  .views{gap:2px}
+  .week{margin-inline-start:0;order:3;width:100%}
+  #theme{margin-inline-start:auto}
   .week span{min-width:3.8em}
   .week button{min-width:40px}
-  body[data-view=game] .week,body[data-view=standings] .week{display:none}
-  body[data-view=game] #fav,body[data-view=standings] #fav{margin-inline-start:auto}
+  #cur-wk{margin-inline-start:auto}
+  body[data-view=game] .week,body[data-view=standings] .week,body[data-view=schedule] .week{display:none}
   .g.fav{grid-template-columns:1fr}
   .g.fav .info{grid-row:auto;display:flex;flex-wrap:wrap;gap:2px 10px;padding-top:0;margin-bottom:6px}
   .g.fav .dd{grid-column:1}
+  .g.sched{grid-template-columns:4.8rem minmax(0,1fr) auto;column-gap:8px}
+  .opp-nm{display:none}
 }

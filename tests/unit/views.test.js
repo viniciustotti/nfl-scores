@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getScoreboard, getGame, getStandings} from '../../js/api.js';
+import {getScoreboard, getGame, getStandings, getSchedule} from '../../js/api.js';
 import {listView, arrange} from '../../js/views/list.js';
 import {gameView} from '../../js/views/game.js';
 import {standingsView} from '../../js/views/standings.js';
+import {scheduleView} from '../../js/views/schedule.js';
 import {fixture, clone, mockFetch} from './helpers.js';
 
 const base = {demo: false, error: false, updatedAt: null, fav: 'SEA', tab: 'game', pteam: null, sview: 'div', sconf: null};
@@ -152,5 +153,58 @@ test('XSS: nome do time na classificação escapado', async () => {
   s.children[1].children[3].standings.entries[0].team.abbreviation = EVIL;
   mockFetch({standings: s});
   const html = standingsView({...base, standings: await getStandings()});
+  assert.doesNotMatch(html, /<img src=x onerror/);
+});
+
+test('detalhe ao vivo: posse no hero, timeouts, RED ZONE, Drive atual e clima em °C', async () => {
+  const s = clone(fixture('summary-post'));
+  const comp = s.header.competitions[0];
+  comp.status.type = {name: 'STATUS_IN_PROGRESS', state: 'in', shortDetail: '3:40 - 4th', detail: '3:40 - 4th'};
+  comp.competitors[0].possession = true;
+  comp.competitors[0].timeoutsRemaining = 2;
+  comp.competitors[1].timeoutsRemaining = 1;
+  s.drives.current = {
+    team: {abbreviation: comp.competitors[0].team.abbreviation},
+    description: '4 plays, 40 yards, 2:00',
+    plays: [
+      {period: {number: 4}, clock: {displayValue: '4:05'}, start: {shortDownDistanceText: '1st & 10'}, text: 'Passe curto.'},
+      {period: {number: 4}, clock: {displayValue: '3:40'}, start: {shortDownDistanceText: '2nd & 5'}, end: {yardsToEndzone: 15}, text: EVIL}
+    ]
+  };
+  s.gameInfo.weather = {temperature: 50, precipitation: 60, gust: 20};
+  const html = gameView(await gameState(s));
+  assert.match(html, /class="hposs"/);
+  assert.match(html, /aria-label="2 timeouts restantes"/);
+  assert.match(html, /class="rz">RED ZONE</);
+  assert.match(html, /<h3>Drive atual<\/h3>/);
+  assert.match(html, /Todas as jogadas \(2\)/);
+  assert.match(html, /<dt>Clima<\/dt><dd>10 °C, chuva 60%, vento 32 km\/h<\/dd>/);
+  assert.doesNotMatch(html, /<img src=x onerror/, 'texto do drive atual escapado contra XSS');
+});
+
+test('classificação: marcas de classificação (clinchers) e legenda no rodapé', async () => {
+  const s = clone(fixture('standings'));
+  s.children[1].children[3].standings.entries[0].stats.push({name: 'clincher', displayValue: 'z'});
+  s.children[1].children[3].standings.entries[3].stats.push({name: 'clincher', displayValue: 'e'});
+  mockFetch({standings: s});
+  const html = standingsView({...base, standings: await getStandings()});
+  assert.match(html, /class="cl"[^>]*>z</);
+  assert.match(html, /Legenda:.*Campeão da divisão.*Eliminado/);
+});
+
+test('agenda: mostra jogos passados com V/D, semana de folga, próximos jogos, playoffs ao final e escapa XSS', async () => {
+  const s = clone(fixture('schedule'));
+  s.team.standingSummary = EVIL;
+  s.events[0].competitions[0].competitors[1].team.shortDisplayName = EVIL;
+  const wc = clone(s.events[0]);
+  wc.id = '999999'; wc.week = {number: 1}; wc.seasonType = {type: 3};
+  s.events.push(wc);
+  mockFetch({schedule: s});
+  const html = scheduleView({...base, schedule: await getSchedule('SEA')});
+  assert.match(html, /Seattle Seahawks/);
+  assert.match(html, /Semana 11 — Folga/);
+  assert.match(html, /class="res-badge w">V</);
+  assert.match(html, /Sem 12/);
+  assert.ok(idx(html, '>Sem 12<') < idx(html, '>Wild Card<'), 'playoffs ficam depois da temporada regular');
   assert.doesNotMatch(html, /<img src=x onerror/);
 });

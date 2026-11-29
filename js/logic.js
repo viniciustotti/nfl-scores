@@ -24,7 +24,7 @@ const MIN = 60e3, HOUR = 3600e3;
 export function pollDelay({view = 'list', games = [], detail = null, error = false, hidden = false, now = Date.now()} = {}){
   if (hidden) return 0;
   if (error) return 60 * 1000;
-  const list = view === 'game' ? (detail ? [detail.game] : []) : view === 'standings' ? [] : games;
+  const list = view === 'game' ? (detail ? [detail.game] : []) : (view === 'standings' || view === 'schedule') ? [] : games;
   if (list.some(g => g.state === 'in')) return 30 * 1000;
   const pre = list.filter(g => g.state === 'pre' && validDate(g.date));
   if (pre.some(g => g.date - now < 2 * HOUR && g.date - now > -12 * HOUR)) return 5 * MIN;   // até 12 h depois da hora: início atrasado

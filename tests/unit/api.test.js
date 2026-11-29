@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getScoreboard, getGame, getStandings} from '../../js/api.js';
+import {getScoreboard, getGame, getStandings, getSchedule} from '../../js/api.js';
 import {fixture, clone, mockFetch} from './helpers.js';
 
 const byId = (games, id) => games.find(g => g.id === id);
@@ -146,7 +146,50 @@ test('getStandings: sequência de derrota e empate', async () => {
   const [t1, t2] = s.children[0].children[0].standings.entries;
   t1.stats.find(x => x.name === 'streak').displayValue = 'L3';
   t2.stats.find(x => x.name === 'streak').displayValue = 'T1';
+  t1.stats.push({name: 'clincher', displayValue: 'z'});
   mockFetch({standings: s});
   const teams = (await getStandings()).confs[0].divisions[0].teams;
   assert.equal(teams[0].streak, 'D3'); assert.equal(teams[1].streak, 'E1');
+  assert.equal(teams[0].clincher, 'z');
+});
+
+test('getGame (ao vivo): posse em competitor, timeouts, red zone, drive atual e clima', async () => {
+  const s = clone(fixture('summary-post'));
+  const comp = s.header.competitions[0];
+  comp.status.type = {name: 'STATUS_IN_PROGRESS', state: 'in', shortDetail: '3:40 - 4th', detail: '3:40 - 4th'};
+  comp.competitors[0].possession = true;
+  comp.competitors[0].timeoutsRemaining = 2;
+  comp.competitors[1].timeoutsRemaining = 3;
+  s.drives.current = {
+    team: {abbreviation: comp.competitors[0].team.abbreviation},
+    description: '6 plays, 52 yards, 2:45',
+    plays: [
+      {period: {number: 4}, clock: {displayValue: '4:15'}, start: {shortDownDistanceText: '1st & 10'}, text: 'Passe de 18 jardas.'},
+      {period: {number: 4}, clock: {displayValue: '3:40'}, start: {shortDownDistanceText: '2nd & 3'}, end: {shortDownDistanceText: '1st & Goal', yardsToEndzone: 12}, text: 'Corrida para a linha de 12.'}
+    ]
+  };
+  s.gameInfo.weather = {temperature: 48, precipitation: 80, gust: 38};
+  mockFetch({summary: s});
+  const d = await getGame('401873071');
+  assert.equal(d.game.poss, String(comp.competitors[0].team.id));
+  assert.equal(d.game.home.timeouts, 2);
+  assert.equal(d.game.away.timeouts, 3);
+  assert.equal(d.game.redZone, true);
+  assert.equal(d.game.dd, '1st & Goal');
+  assert.equal(d.currentDrive.lastPlay.text, 'Corrida para a linha de 12.');
+  assert.equal(d.currentDrive.plays.length, 2);
+  assert.deepEqual(d.weather, {tempF: 48, precip: 80, gustMph: 38});
+});
+
+test('getSchedule: normaliza temporada, folga e jogos do time; sigla inválida cai em sea', async () => {
+  const calls = mockFetch({schedule: fixture('schedule')});
+  const sc = await getSchedule('SEA');
+  assert.match(calls[0], /\/teams\/sea\/schedule$/);
+  assert.equal(sc.team.abbr, 'SEA');
+  assert.equal(sc.byeWeek, 11);
+  assert.equal(sc.games.length, 5);
+  assert.equal(sc.games[0].week, 1);
+  assert.equal(sc.games[0].home.winner, true);
+  await getSchedule('../evil');
+  assert.match(calls[1], /\/teams\/sea\/schedule$/, 'sigla desconhecida não vira path arbitrário');
 });
