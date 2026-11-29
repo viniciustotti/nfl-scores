@@ -23,15 +23,17 @@
   <img src="./img/logo-light.png" alt="SEA Scores, Seahawks" width="428" height="200">
 </picture></a></h1></div>
 <header class="top"><div class="bar">
-  <nav class="views" aria-label="Seções"><a href="#" id="nav-games" class="on" aria-current="page">Jogos</a><a href="#standings" id="nav-st">Classificação</a></nav>
+  <nav class="views" aria-label="Seções"><a href="#" id="nav-games" class="on" aria-current="page">Jogos</a><a href="#standings" id="nav-st">Classificação</a><a href="#schedule" id="nav-sc">Agenda</a></nav>
   <div class="week">
     <button id="prev" aria-label="Semana anterior">‹</button>
     <span id="wk">Semana —</span>
     <button id="next" aria-label="Próxima semana">›</button>
+    <button id="cur-wk" hidden aria-label="Voltar para a semana atual">Atual</button>
   </div>
-  <select id="fav" aria-label="Time favorito"></select>
+  <button id="theme" aria-label="Tema: automático" title="Tema: automático">◐</button>
 </div></header>
 <main id="app"><div class="sk"></div><div class="sk"></div></main>
+<footer class="site-foot"><label for="fav">Time favorito</label><select id="fav" aria-label="Time favorito"></select></footer>
 <script type="module" src="./js/app.js"></script>
 </body>
 </html>

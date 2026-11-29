@@ -21,9 +21,11 @@ test('lista: logotipo centralizado, folga do Seahawks, blocos e linhas em ordem'
   expect(errors).toEqual([]);
 });
 
-test('favorito: trocar para o SF mostra o cartão do jogo e persiste ao recarregar', async ({page}) => {
+test('favorito: seletor fica discreto no rodapé, troca para o SF e persiste ao recarregar', async ({page}) => {
   await mockEspn(page);
   await page.goto('/');
+  await expect(page.locator('header.top #fav')).toHaveCount(0);
+  await expect(page.locator('footer.site-foot #fav')).toBeVisible();
   await page.selectOption('#fav', 'SF');
   await expect(page.locator('a.g.fav')).toContainText('SF');
   await expect(page.locator('a.g.fav')).toHaveAttribute('aria-label', /^Seu time: /);
@@ -200,8 +202,78 @@ test.describe('celular 375 px', () => {
     await expect(page.locator('.stand').first()).toBeVisible();
     expect(await noHScroll(page)).toBe(true);
     await expect(page.locator('.stand th.s').first()).toBeHidden();   // colunas secundárias somem no celular
+    await page.goto('/#schedule');
+    await expect(page.locator('.sched-head')).toBeVisible();
+    expect(await noHScroll(page)).toBe(true);
     expect(errors).toEqual([]);
   });
+});
+
+test('atalhos: botão Atual volta para semana corrente, refresh manual atualiza e tema persiste', async ({page}) => {
+  const m = await mockEspn(page);
+  await page.goto('/');
+  await expect(page.locator('#wk')).toHaveText('Semana 11');
+  await expect(page.locator('#cur-wk')).toBeHidden();
+  await page.locator('#prev').click();
+  await expect(page.locator('#wk')).toHaveText('Semana 10');
+  await expect(page.locator('#cur-wk')).toBeVisible();
+  await page.locator('#cur-wk').click();
+  await expect(page.locator('#wk')).toHaveText('Semana 11');
+  await expect(page.locator('#cur-wk')).toBeHidden();
+  // Refresh manual
+  await expect(page.locator('.meta')).toContainText('Atualizado às');
+  const before = m.calls.scoreboard;
+  await page.locator('#refresh').click();
+  await expect.poll(() => m.calls.scoreboard).toBeGreaterThan(before);
+  // Tema: auto -> light -> dark -> persiste
+  await page.locator('#theme').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('#theme').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('agenda: abre pelo link da folga, mostra jogos e folga, e troca ao mudar time favorito', async ({page}) => {
+  const urls = [];
+  const errors = watchErrors(page);
+  await mockEspn(page);
+  page.on('request', r => { if (r.url().includes('/schedule')) urls.push(r.url()); });
+  await page.goto('/');
+  await page.locator('.bye-link').click();
+  await expect(page).toHaveURL(/#schedule$/);
+  await expect(page.locator('#nav-sc')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.sched-head')).toContainText('Seattle Seahawks');
+  await expect(page.locator('.sched-bye')).toContainText('Semana 11 — Folga');
+  await expect(page.locator('a.g.sched')).toHaveCount(5);
+  await page.selectOption('#fav', 'SF');
+  await expect.poll(() => urls.at(-1)).toMatch(/\/teams\/sf\/schedule$/);
+  expect(errors).toEqual([]);
+});
+
+test('detalhe ao vivo: posse no hero, timeouts, RED ZONE, Drive atual e clima', async ({page}) => {
+  const s = fixture('summary-post');
+  const comp = s.header.competitions[0];
+  comp.status.type = {name: 'STATUS_IN_PROGRESS', state: 'in', shortDetail: '2:15 - 4th', detail: '2:15 - 4th'};
+  comp.competitors[0].possession = true;
+  comp.competitors[0].timeoutsRemaining = 2;
+  comp.competitors[1].timeoutsRemaining = 3;
+  s.drives.current = {
+    team: {abbreviation: comp.competitors[0].team.abbreviation},
+    description: '7 plays, 60 yards, 3:10',
+    plays: [
+      {period: {number: 4}, clock: {displayValue: '2:45'}, start: {shortDownDistanceText: '1st & 10'}, text: 'Passe de 15 jardas.'},
+      {period: {number: 4}, clock: {displayValue: '2:15'}, start: {shortDownDistanceText: '1st & Goal'}, end: {yardsToEndzone: 8}, text: 'Corrida até a linha de 8.'}
+    ]
+  };
+  s.gameInfo.weather = {temperature: 50, precipitation: 40, gust: 25};
+  await mockEspn(page, {summary: s});
+  await page.goto('/#game-401873071');
+  await expect(page.locator('.hero .hposs')).toHaveCount(1);
+  await expect(page.locator('.hero .tos')).toHaveCount(2);
+  await expect(page.locator('.hero .rz')).toHaveText('RED ZONE');
+  await expect(page.locator('.live-drive')).toContainText('Corrida até a linha de 8.');
+  await expect(page.locator('dl')).toContainText('10 °C, chuva 40%, vento 40 km/h');
 });
 
 test('service worker: instala, guarda o logotipo e o app abre da cache com a rede desligada', async ({page, context}) => {

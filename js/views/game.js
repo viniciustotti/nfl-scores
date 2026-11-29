@@ -1,17 +1,35 @@
 // Tela de detalhes do jogo (#game-{id}). Recebe o estado e devolve HTML.
-import {esc, fullLabel, periodLabel, statusHTML, logo, loses, banner, textOn, colorDist} from '../util.js';
+import {esc, fullLabel, periodLabel, statusHTML, logo, loses, banner, metaBar, textOn, colorDist, fmtWeather} from '../util.js';
 
+function timeoutsHTML(n){
+  if (n == null) return '';
+  const left = Math.max(0, Math.min(3, Math.round(n)));
+  return `<span class="tos" aria-label="${left} timeouts restantes" title="${left} timeouts restantes">${[0, 1, 2].map(i => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span>`;
+}
 function heroTeam(t, g, cls){
-  return `<div class="side ${cls}">${logo(t)}<b class="abbr">${esc(t.abbr)}</b><span class="nm">${esc(t.name)}</span><span class="rc">${esc(t.record)}</span></div>`;
+  const poss = g.state === 'in' && g.poss && g.poss === t.id ? '<span class="hposs" title="Posse de bola" aria-label="Posse de bola"></span>' : '';
+  const tos = g.state === 'in' ? timeoutsHTML(t.timeouts) : '';
+  return `<div class="side ${cls}">${logo(t)}<span class="habbr"><b class="abbr">${esc(t.abbr)}</b>${poss}</span><span class="nm">${esc(t.name)}</span><span class="rc">${esc(t.record)}</span>${tos}</div>`;
 }
 function hero(g, pre){
   const a = g.away.color; let h = g.home.color;
   if (colorDist(a, h) < 90) h = g.home.alt || h;
   const sc = (t) => `<span class="${loses(t, g) ? 'lose' : ''}">${t.score ?? 0}</span>`;
+  const rz = g.state === 'in' && g.redZone ? '<span class="rz">RED ZONE</span>' : '';
   return `<section class="hero" style="--ca:${esc(a)};--ta:${textOn(a)};--ch:${esc(h)};--th:${textOn(h)}">${heroTeam(g.away, g, 'away')}<div class="mid">
     <div class="big">${pre ? '<i>×</i>' : `${sc(g.away)}<i>–</i>${sc(g.home)}`}</div>
-    ${statusHTML(g, true)}${g.state === 'in' && g.dd ? `<span>${esc(g.dd)}</span>` : ''}</div>${heroTeam(g.home, g, 'home')}</section>`;
+    ${statusHTML(g, true)}${rz}${g.state === 'in' && g.dd ? `<span>${esc(g.dd)}</span>` : ''}</div>${heroTeam(g.home, g, 'home')}</section>`;
 }
+
+function currentDriveCard(cd){
+  const head = [cd.team && `<b>${esc(cd.team)}</b>`, cd.desc && esc(cd.desc)].filter(Boolean).join(' ');
+  const lp = cd.lastPlay ? `<p class="last-play">${lpWhen(cd.lastPlay)}${esc(cd.lastPlay.text)}</p>` : '';
+  const more = cd.plays.length > 1
+    ? `<details class="cd-plays"><summary>Todas as jogadas (${cd.plays.length})</summary><ul class="plays">${cd.plays.map(p => `<li>
+        <span class="when">${esc(periodLabel(p.q))} ${esc(p.clock)}</span><span>${p.dd ? `<b>${esc(p.dd)}</b> ` : ''}${esc(p.text)}</span></li>`).join('')}</ul></details>` : '';
+  return `<div class="card live-drive"><h3>Drive atual</h3>${head ? `<p class="sub">${head}</p>` : ''}${lp}${more}</div>`;
+}
+const lpWhen = p => { const w = [periodLabel(p.q), p.clock, p.dd].filter(Boolean).join(' '); return w ? `<span class="when">${esc(w)}</span> ` : ''; };
 
 function linescore(g){
   const n = Math.max(4, g.home.linescores.length, g.away.linescores.length);
@@ -49,8 +67,8 @@ function playersView(S, d){
 const sideOf = (S, g) => S.pteam || (g.home.abbr === S.fav ? 'home' : 'away');
 
 export function gameView(S){
-  const top = `<button class="back" id="back" data-k="back">‹ Voltar</button>` + banner(S);
   const d = S.detail;
+  const top = `<div class="game-top"><button class="back" id="back" data-k="back">‹ Voltar</button>${d ? metaBar(S) : ''}</div>` + banner(S);
   if (!d) return top + '<div class="sk" style="height:180px"></div><div class="sk"></div>';
   const g = d.game, pre = g.state === 'pre';
 
@@ -63,6 +81,7 @@ export function gameView(S){
     `<button role="tab" data-k="tab-${k}" data-tab="${k}" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   if (tab === 'players') return h + playersView(S, d);
   if (!pre) {
+    if (g.state === 'in' && d.currentDrive && (d.currentDrive.lastPlay || d.currentDrive.desc)) h += currentDriveCard(d.currentDrive);
     h += linescore(g);
     if (d.plays.length) h += scoringPlays(d.plays);
     let cols = '';
@@ -77,6 +96,7 @@ export function gameView(S){
     if (d.drives.length) h += drivesCard(d.drives);
   }
 
+  const weatherText = fmtWeather(d.weather);
   return h + `<div class="card"><h3>Informações</h3><dl><dt>Início</dt><dd>${esc(fullLabel(g.date))}</dd>
-    ${g.venue ? `<dt>Estádio</dt><dd>${esc(g.venue)}</dd>` : ''}${g.tv ? `<dt>Transmissão</dt><dd>${esc(g.tv)}</dd>` : ''}</dl></div>`;
+    ${g.venue ? `<dt>Estádio</dt><dd>${esc(g.venue)}</dd>` : ''}${weatherText ? `<dt>Clima</dt><dd>${esc(weatherText)}</dd>` : ''}${g.tv ? `<dt>Transmissão</dt><dd>${esc(g.tv)}</dd>` : ''}</dl></div>`;
 }

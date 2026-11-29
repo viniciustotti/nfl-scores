@@ -39,9 +39,23 @@ export const DEMO = (() => {
         [...ts].sort((x, y) => (lead.has(y) - lead.has(x)) || (y.pct - x.pct)).forEach((t, i) => { t.seed = i + 1; }); });
       const entry = t => ({team:{id:t.a, abbreviation:t.a, shortDisplayName:TEAMS[t.a][0], logos:[{href:`https://a.espncdn.com/i/teamlogos/nfl/500/${t.a.toLowerCase()}.png`}]},
         stats:Object.entries({overall:`${t.w}-${t.l}`, winPercent:t.pct.toFixed(3).slice(1), pointsFor:t.pf, pointsAgainst:t.pa, differential:(t.pf - t.pa >= 0 ? '+' : '') + (t.pf - t.pa),
-          streak:(t.w > 5 ? 'W' : 'L') + ri0(R, 1, 4), Home:'3-2', Road:'2-3', 'vs. Div.':'2-1', 'vs. Conf.':'5-3', playoffSeed:t.seed}).map(([name, v]) => ({name, displayValue:String(v)}))});
+          streak:(t.w > 5 ? 'W' : 'L') + ri0(R, 1, 4), Home:'3-2', Road:'2-3', 'vs. Div.':'2-1', 'vs. Conf.':'5-3', playoffSeed:t.seed,
+          ...(t.seed === 1 ? {clincher:'*'} : t.seed <= 4 ? {clincher:'z'} : t.seed >= 15 ? {clincher:'e'} : {})}).map(([name, v]) => ({name, displayValue:String(v)}))});
       return {season:{year:YEAR, displayName:String(YEAR)}, children:['AFC', 'NFC'].map(c => ({abbreviation:c, name:c, children:divs.filter(d => d.name.startsWith(c))
         .map(d => ({name:d.name, standings:{entries:d.teams.map(entry)}}))}))};
+    },
+    schedule(ab = 'SEA'){
+      const opp = Object.keys(TEAMS).filter(k => k !== ab).slice(0, 5);
+      const events = opp.map((o, i) => {
+        const wk = i < 2 ? i + 9 : i + 10, post = wk < 11, home = i % 2 === 0;
+        const meS = post ? 24 + i * 3 : null, opS = post ? 17 + i * 2 : null;
+        const dt = new Date(Date.UTC(YEAR, 10, 8 + i * 7, 21, 5)).toISOString();
+        const row = [String(950 + i), dt, post ? 'post' : 'pre', post ? 'Final' : '', post ? 4 : 0,
+          home ? o : ab, '6-4', home ? opS : meS, home ? ab : o, '7-3', home ? meS : opS, 'Lumen Field', 'FOX'];
+        const c = comp(row);
+        return {id:c.id, date:c.date, week:{number:wk}, seasonType:{type:2}, competitions:[c]};
+      });
+      return {season:{year:YEAR, displayName:String(YEAR)}, team:{abbreviation:ab, displayName:TEAMS[ab]?.[0] || ab, recordSummary:'7-3', standingSummary:'1st in NFC West'}, byeWeek:11, events};
     },
     scoreboard({type, week} = {}){
       if ((week && week !== WEEK) || (type && type !== 2)) return {events:[], week:{number:week}, season:{type, year:YEAR}};
@@ -84,14 +98,18 @@ export const DEMO = (() => {
           cat('punting', ['NO', 'YDS', 'AVG', 'TB', 'In 20', 'LONG'], [[3, 140, '46.7', 0, 1, 52]], ['3', '140', '46.7', '0', '1', '52'])]; };
       const teams = c.competitors.map(t => t.team.abbreviation);
       return {
-        header:{id, competitions:[{...c, competitors:c.competitors.map(t => ({...t, linescores:ls[t.homeAway].map(v => ({displayValue:String(v)}))}))}]},
+        header:{id, competitions:[{...c, situation:c.situation ? {...c.situation, isRedZone:id === '902', homeTimeouts:2, awayTimeouts:3} : undefined,
+          competitors:c.competitors.map(t => ({...t, possession:state === 'in' && r[13] === t.team.abbreviation, linescores:ls[t.homeAway].map(v => ({displayValue:String(v)}))}))}]},
         scoringPlays,
+        drives:state === 'in' ? {previous:[], current:{team:{abbreviation:r[13] || teams[0]}, description:'5 plays, 46 yards, 2:41',
+          plays:[{period:{number:period}, clock:{displayValue:'6:02'}, start:{shortDownDistanceText:'1st & 10'}, text:'Passe curto pela direita para 14 jardas.'},
+            {period:{number:period}, clock:{displayValue:'5:12'}, start:{shortDownDistanceText:'2nd & 4'}, end:{yardsToEndzone:id === '902' ? 16 : 38}, text:'Corrida pelo meio para 8 jardas, first down.'}]}} : undefined,
         boxscore:{teams:period ? teams.map(ab => ({team:{abbreviation:ab}, statistics:stats()})) : [], players:period ? teams.map(ab => ({team:{abbreviation:ab}, statistics:players(ab)})) : []},
         leaders:period ? teams.map(ab => ({team:{abbreviation:ab}, leaders:[
           {name:'passingYards', leaders:[{athlete:{displayName:`QB · ${ab}`}, displayValue:`${ri(15, 26)}/${ri(27, 38)}, ${ri(170, 320)} jds, ${ri(0, 3)} TD`}]},
           {name:'rushingYards', leaders:[{athlete:{displayName:`RB · ${ab}`}, displayValue:`${ri(10, 24)} corridas, ${ri(40, 130)} jds`}]},
           {name:'receivingYards', leaders:[{athlete:{displayName:`WR · ${ab}`}, displayValue:`${ri(4, 9)} recepções, ${ri(50, 140)} jds`}]}]})) : [],
-        gameInfo:{venue:c.venue}
+        gameInfo:{venue:c.venue, weather:{temperature:52, precipitation:40, gust:18}}
       };
     }
   };

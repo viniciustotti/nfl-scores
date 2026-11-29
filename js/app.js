@@ -1,17 +1,25 @@
 // Bootstrap, roteamento por hash, polling e navegação de semanas.
-import {$, TEAMS, POST_WEEKS, store, applyAccent, installLogoFallback} from './util.js';
-import {getScoreboard, getGame, getStandings, enableDemo} from './api.js';
+import {$, TEAMS, POST_WEEKS, store, applyAccent, applyTheme, installLogoFallback} from './util.js';
+import {getScoreboard, getGame, getStandings, getSchedule, enableDemo} from './api.js';
 import {listView} from './views/list.js';
 import {gameView} from './views/game.js';
 import {stepWeek, pollDelay} from './logic.js';
 import {standingsView} from './views/standings.js';
+import {scheduleView} from './views/schedule.js';
+
+const THEMES = ['auto', 'light', 'dark'];
+const THEME_META = {auto: ['◐', 'Tema: automático'], light: ['☀', 'Tema: claro'], dark: ['☾', 'Tema: escuro']};
 
 const app = $('#app');
+const savedTheme = store.get('theme', 'auto');
 const S = {
-  demo: false, fav: store.get('favTeam', 'SEA'),
-  week: null, type: null, year: null, games: [], bye: [], loaded: false,
-  view: 'list', gameId: null, detail: null, tab: 'game', pteam: null, standings: null, sview: 'div', sconf: null,
-  error: false, timer: null, req: 0, fromList: false, listY: 0
+  demo: false, fav: store.get('favTeam', 'SEA'), theme: THEMES.includes(savedTheme) ? savedTheme : 'auto',
+  week: null, type: null, year: null, curWeek: null, curType: null, curYear: null,
+  games: [], bye: [], loaded: false,
+  view: 'list', gameId: null, detail: null, tab: 'game', pteam: null,
+  standings: null, sview: 'div', sconf: null,
+  schedule: null, scheduleFav: null,
+  error: false, timer: null, req: 0, fromApp: false, listY: 0
 };
 
 // ================= Render =================
@@ -21,17 +29,21 @@ function setNavCurrent(el, on){
   if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
 }
 function render({keepScroll = true} = {}){
-  const ctx = `${S.view}:${S.gameId}:${S.tab}:${S.pteam}:${S.sview}:${S.sconf}`;
+  const ctx = `${S.view}:${S.gameId}:${S.tab}:${S.pteam}:${S.sview}:${S.sconf}:${S.fav}`;
   const sameCtx = keepScroll && ctx === lastCtx;
   const y = window.scrollY, k = document.activeElement?.dataset?.k;   // preserva rolagem e foco do teclado
-  const drivesOpen = sameCtx && !!app.querySelector('details.card[open]');
+  const openDetails = sameCtx ? new Set([...app.querySelectorAll('details[open]')].map(el => el.className)) : null;
   const scrolls = sameCtx ? [...app.querySelectorAll('.scroll')].map(el => el.scrollLeft) : [];
-  app.innerHTML = S.view === 'game' ? gameView(S) : S.view === 'standings' ? standingsView(S) : listView(S);
+  app.innerHTML = S.view === 'game' ? gameView(S)
+    : S.view === 'standings' ? standingsView(S)
+    : S.view === 'schedule' ? scheduleView(S)
+    : listView(S);
   lastCtx = ctx;
   document.body.dataset.view = S.view;
-  setNavCurrent($('#nav-games'), S.view !== 'standings');
+  setNavCurrent($('#nav-games'), S.view === 'list' || S.view === 'game');
   setNavCurrent($('#nav-st'), S.view === 'standings');
-  if (drivesOpen) { const det = app.querySelector('details.card'); if (det) det.open = true; }
+  setNavCurrent($('#nav-sc'), S.view === 'schedule');
+  if (openDetails?.size) app.querySelectorAll('details').forEach(el => { if (openDetails.has(el.className)) el.open = true; });
   if (scrolls.length) [...app.querySelectorAll('.scroll')].forEach((el, i) => { if (scrolls[i]) el.scrollLeft = scrolls[i]; });
   if (keepScroll) window.scrollTo(0, y);   // o polling não pode jogar a página para o topo
   if (k) app.querySelector(`[data-k="${k}"]`)?.focus({preventScroll: true});
@@ -43,16 +55,29 @@ function updWeek(){
     : S.type === 1 ? `Pré-temporada ${S.week}` : `Semana ${S.week ?? '—'}`;
   $('#prev').disabled = !stepWeek(S.week, S.type, -1);
   $('#next').disabled = !stepWeek(S.week, S.type, 1);
+  const awayFromCur = S.curType != null && (S.type !== S.curType || S.week !== S.curWeek);
+  $('#cur-wk').hidden = !awayFromCur;
+}
+
+function updTheme(){
+  applyTheme(S.theme);
+  const [icon, label] = THEME_META[S.theme];
+  const btn = $('#theme');
+  btn.textContent = icon;
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
 }
 
 // ================= Dados e polling =================
 async function loadList(req){
+  const initial = S.week == null && S.type == null;
   const r = await getScoreboard({type: S.type, week: S.week, year: S.year});
   if (req !== S.req) return false;           // chegou depois de uma troca de semana/tela: descarta
   S.games = r.games; S.bye = r.bye;
   if (r.week) S.week = r.week;
   if (r.type) S.type = r.type;
   if (r.year) S.year = r.year;
+  if (initial && S.curType == null && S.type != null) { S.curWeek = S.week; S.curType = S.type; S.curYear = S.year; }
   S.loaded = true; updWeek();
   return true;
 }
@@ -68,6 +93,10 @@ async function refresh(){
       const st = await getStandings();
       if (req !== S.req) return;
       S.standings = st;
+    } else if (S.view === 'schedule') {
+      const fav = S.fav, sc = await getSchedule(fav);
+      if (req !== S.req || fav !== S.fav) return;
+      S.schedule = sc; S.scheduleFav = fav;
     } else if (!await loadList(req)) return;
     S.error = false; S.updatedAt = Date.now();
   } catch (e) {
@@ -85,13 +114,15 @@ function schedule(){
   if (ms) S.timer = setTimeout(refresh, ms);
 }
 
-function shiftWeek(d){
-  const n = stepWeek(S.week, S.type, d);
-  if (!n) return;
-  S.week = n.week; S.type = n.type; S.games = []; S.bye = []; S.loaded = false; S.error = false; S.updatedAt = null;
+function goWeek(week, type, year = S.year){
+  S.week = week; S.type = type; S.year = year; S.games = []; S.bye = []; S.loaded = false; S.error = false; S.updatedAt = null;
   updWeek();
   if (S.view === 'game') { location.hash = ''; return; }   // o hashchange recarrega a lista
   render(); refresh();
+}
+function shiftWeek(d){
+  const n = stepWeek(S.week, S.type, d);
+  if (n) goWeek(n.week, n.type);
 }
 
 // ================= Rotas =================
@@ -103,10 +134,15 @@ function route(){
     render({keepScroll: false}); window.scrollTo(0, 0); refresh();
   } else if (location.hash === '#standings') {
     if (S.view === 'list') S.listY = window.scrollY;
-    S.view = 'standings'; S.detail = null; S.error = false; S.updatedAt = null;
+    S.view = 'standings'; S.detail = null; S.error = false; S.updatedAt = null; S.fromApp = false;
+    render({keepScroll: false}); window.scrollTo(0, 0); refresh();
+  } else if (location.hash === '#schedule') {
+    if (S.view === 'list') S.listY = window.scrollY;
+    if (S.scheduleFav !== S.fav) S.schedule = null;
+    S.view = 'schedule'; S.detail = null; S.error = false; S.updatedAt = null; S.fromApp = false;
     render({keepScroll: false}); window.scrollTo(0, 0); refresh();
   } else {
-    S.view = 'list'; S.detail = null; S.error = false; S.updatedAt = null; S.fromList = false;
+    S.view = 'list'; S.detail = null; S.error = false; S.updatedAt = null; S.fromApp = false;
     render({keepScroll: false}); window.scrollTo(0, S.listY); refresh();
   }
 }
@@ -114,15 +150,27 @@ function route(){
 // ================= Init =================
 const sel = $('#fav');
 sel.innerHTML = Object.entries(TEAMS).sort((a, b) => a[1][0].localeCompare(b[1][0]))
-  .map(([ab, [n]]) => `<option value="${ab}"${ab === S.fav ? ' selected' : ''}>★ ${n}</option>`).join('');
+  .map(([ab, [n]]) => `<option value="${ab}"${ab === S.fav ? ' selected' : ''}>${n}</option>`).join('');
 if (!TEAMS[S.fav]) { S.fav = 'SEA'; sel.value = 'SEA'; }
-sel.addEventListener('change', () => { S.fav = sel.value; store.set('favTeam', S.fav); applyAccent(S.fav); render(); });
+sel.addEventListener('change', () => {
+  S.fav = sel.value; store.set('favTeam', S.fav); applyAccent(S.fav);
+  if (S.view === 'schedule') { S.schedule = null; S.updatedAt = null; render({keepScroll: false}); refresh(); }
+  else render();
+});
 $('#prev').addEventListener('click', () => shiftWeek(-1));
 $('#next').addEventListener('click', () => shiftWeek(1));
+$('#cur-wk').addEventListener('click', () => { if (S.curType != null) goWeek(S.curWeek, S.curType, S.curYear); });
+$('#theme').addEventListener('click', () => {
+  S.theme = THEMES[(THEMES.indexOf(S.theme) + 1) % THEMES.length];
+  store.set('theme', S.theme);
+  updTheme();
+});
 updWeek();
+updTheme();
 app.addEventListener('click', e => {
-  if (e.target.closest('#back')) { if (S.fromList) history.back(); else location.hash = ''; }
-  if (e.target.closest('a.g')) S.fromList = true;
+  if (e.target.closest('#back')) { if (S.fromApp) history.back(); else location.hash = ''; }
+  if (e.target.closest('#refresh')) { refresh(); return; }
+  if (e.target.closest('a.g')) S.fromApp = true;
   const tb = e.target.closest('[data-tab]'), pt = e.target.closest('[data-pteam]');
   if (tb) { S.tab = tb.dataset.tab; render(); }
   if (pt) { S.pteam = pt.dataset.pteam; render(); }

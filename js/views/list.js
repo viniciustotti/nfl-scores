@@ -1,5 +1,5 @@
 // Tela da lista de jogos: linhas densas (sem cartões); só o jogo do time favorito vira cartão.
-import {TEAMS, esc, dayLabel, statusHTML, logo, loses, banner} from '../util.js';
+import {TEAMS, esc, dayLabel, statusHTML, logo, loses, banner, metaBar} from '../util.js';
 import {validDate} from '../logic.js';
 
 const isFav = (g, fav) => g.home.abbr === fav || g.away.abbr === fav;
@@ -39,13 +39,13 @@ function block(title, list, byDay){
 
 export function listView(S){
   if (!S.loaded) return banner(S) + '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
-  const h = banner(S);
+  const h = banner(S) + metaBar(S);
   if (!S.games.length) return h + '<p class="empty">Nenhum jogo nesta semana.</p>';
 
   const {fav, live, pre, post} = arrange(S.games, S.fav);
   const name = TEAMS[S.fav]?.[0] || S.fav;
   const top = fav.length ? fav.map(g => game(g, true)).join('')
-    : `<p class="bye">Os ${esc(name)} ${S.bye.includes(S.fav) ? 'estão de folga' : 'não jogam'} nesta semana.</p>`;
+    : `<div class="bye-row"><p class="bye">Os ${esc(name)} ${S.bye.includes(S.fav) ? 'estão de folga' : 'não jogam'} nesta semana.</p><a class="bye-link" href="#schedule">Ver agenda ›</a></div>`;
   return h + top + block('Ao vivo', live) + block('Próximos', pre, true) + block('Finalizados', post, true)
     + '<p class="foot">Dados da API pública (não oficial) da ESPN. Horários no seu fuso.</p>';
 }
