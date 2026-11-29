@@ -1,7 +1,9 @@
 // Regras puras (sem DOM): navegação de semanas e intervalo de atualização automática.
 
-// Regular 1–18; depois da 18, playoffs (1–5); antes da 1, pré-temporada (1–4). Devolve {week, type} ou null no limite.
+// Regular 1–18; depois da 18, playoffs (1–5); antes da 1, pré-temporada (1–4); offseason (4) volta para o Super Bowl.
 export function stepWeek(week, type, d){
+  if (![1, 2, 3, 4].includes(type)) return null;
+  if (type === 4) return d < 0 ? {week: 5, type: 3} : null;
   if (!week) return null;
   let w = week + d, t = type;
   if (t === 2 && w > 18) { t = 3; w = 1; }

@@ -47,6 +47,10 @@ test('detalhe: abre o jogo, mostra as duas cores no topo, abas e o botão voltar
   await page.locator('#back').click();
   await expect(page).toHaveURL(/\/#?$/);
   await expect(page.locator('a.g')).toHaveCount(4);
+  // Botão Voltar usou history.back(): avançar no navegador volta para o jogo.
+  await page.goForward();
+  await expect(page).toHaveURL(/#game-401873071$/);
+  await expect(page.locator('.hero')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -61,7 +65,10 @@ test('detalhe: pré-jogo não tem abas nem placar por quarto', async ({page}) =>
 test('classificação: divisões, favorito destacado, conferência com linha de playoffs', async ({page}) => {
   const errors = watchErrors(page); await mockEspn(page);
   await page.goto('/');
+  await expect(page.locator('#nav-games')).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', {name: 'Classificação'}).click();
+  await expect(page.locator('#nav-st')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#nav-games')).not.toHaveAttribute('aria-current', /.*/);
   await expect(page.locator('.card h3')).toHaveText(['NFC Leste', 'NFC Norte', 'NFC Sul', 'NFC Oeste']);
   await expect(page.locator('.stand tr.me')).toContainText('SEA');
   await page.locator('[data-sview="conf"]').click();
@@ -85,6 +92,53 @@ test('troca de semana: pede a semana, a temporada e o ano certos, e a lista volt
   expect(urls.at(-1)).toMatch(/seasontype=2&week=10&dates=2026$/);
   await page.locator('#next').click();
   await expect(page.locator('#wk')).toHaveText('Semana 11');
+});
+
+test('troca de semana com erro não mostra o horário da semana anterior no banner', async ({page}) => {
+  const m = await mockEspn(page);
+  await page.goto('/');
+  await expect(page.locator('a.g')).toHaveCount(4);
+  m.state.fail = true;
+  await page.locator('#prev').click();
+  await expect(page.locator('.notice.err')).toContainText('Não foi possível atualizar');
+  await expect(page.locator('.notice.err')).not.toContainText('Mostrando dados de');
+});
+
+test('fora de temporada: exibe "Fora de temporada", desabilita avançar e volta para o Super Bowl', async ({page}) => {
+  const urls = [];
+  const off = {week: {number: 1, teamsOnBye: []}, season: {year: 2026, type: 4}, events: []};
+  await mockEspn(page, {scoreboard: off});
+  page.on('request', r => { if (r.url().includes('site.api.espn.com') && r.url().includes('/scoreboard')) urls.push(r.url()); });
+  await page.goto('/');
+  await expect(page.locator('#wk')).toHaveText('Fora de temporada');
+  await expect(page.locator('#next')).toBeDisabled();
+  await expect(page.locator('#prev')).toBeEnabled();
+  await page.locator('#prev').click();
+  await expect(page.locator('#wk')).toHaveText('Super Bowl');
+  expect(urls.at(-1)).toMatch(/seasontype=3&week=5&dates=2026$/);
+});
+
+test('detalhe ao vivo: mantém Drives aberto e rolagem horizontal das tabelas após polling de 30 s', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 700});
+  const liveSummary = fixture('summary-post');
+  liveSummary.header.competitions[0].status.type = {name: 'STATUS_IN_PROGRESS', state: 'in', shortDetail: '4:10 - 3rd', detail: '4:10 - 3rd'};
+  const m = await mockEspn(page, {summary: liveSummary});
+  await page.goto('/#game-401873071');
+  const drives = page.locator('details.card');
+  await drives.locator('summary').click();
+  await expect(drives).toHaveAttribute('open', '');
+  const before = m.calls.summary;
+  await page.clock.runFor(30_000 + 2_000);
+  await expect.poll(() => m.calls.summary).toBeGreaterThan(before);
+  await expect(drives).toHaveAttribute('open', '');
+  // Na aba Jogadores, rolagem horizontal preservada no polling
+  await page.getByRole('tab', {name: 'Jogadores'}).click();
+  const scrollEl = page.locator('.scroll').first();
+  await scrollEl.evaluate(el => { el.scrollLeft = 60; });
+  const before2 = m.calls.summary;
+  await page.clock.runFor(30_000 + 2_000);
+  await expect.poll(() => m.calls.summary).toBeGreaterThan(before2);
+  expect(await scrollEl.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
 });
 
 test('erro de rede: banner de erro e nenhum dado inventado', async ({page}) => {

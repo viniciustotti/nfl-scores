@@ -1,6 +1,6 @@
 # SEA Scores
 
-Site estático para acompanhar os jogos da NFL: o time favorito (Seahawks por padrão) no topo, lista da semana e detalhes por jogo (placar por quarto, pontuações, líderes, estatísticas e drives) uma aba *Jogadores* e a tela *Tabelas* (classificação por divisão ou conferência, com a linha de playoffs) com passe, corrida, recepção, defesa (sacks), interceptações, fumbles, chute e punt. Sem backend, sem chave de API e sem build. Veja [SPEC.md](SPEC.md).
+Site estático para acompanhar os jogos da NFL: o time favorito (Seahawks por padrão) no topo, lista da semana, tela *Classificação* (por divisão ou conferência, com a linha de playoffs) e detalhes por jogo (placar por quarto, pontuações, líderes, estatísticas, drives e aba *Jogadores* com passe, corrida, recepção, defesa, interceptações, fumbles, chute e punt). Sem backend, sem chave de API e sem build. Veja [SPEC.md](SPEC.md).
 
 ## Rodar localmente
 
@@ -20,9 +20,10 @@ index.html        casca da página
 styles.css        visual (cor de destaque = cor do time favorito)
 js/app.js         bootstrap, roteamento por hash, polling, semanas
 js/api.js         único ponto de contato com a ESPN + normalização
+js/logic.js       regras puras (semanas, intervalo de atualização)
 js/util.js        constantes (times, rótulos), datas, helpers de HTML
 js/views/list.js  lista de jogos     js/views/game.js  detalhe do jogo
-js/views/standings.js  tabelas (#standings)
+js/views/standings.js  classificação (#standings)
 js/demo.js        dados de exemplo (só dev)
 ```
 
