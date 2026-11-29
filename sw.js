@@ -1,6 +1,6 @@
 // Service worker mínimo: deixa o site instalável e abre a "casca" na hora do cache (atualizando em segundo plano).
 // Os dados (ESPN) e as fontes NUNCA passam por aqui: placar velho seria pior que erro.
-const CACHE = 'nfl-shell-v7';
+const CACHE = 'nfl-shell-v8';
 const SHELL = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/api.js', './js/util.js', './js/logic.js', './js/demo.js',
   './js/views/list.js', './js/views/game.js', './js/views/standings.js', './js/views/schedule.js',

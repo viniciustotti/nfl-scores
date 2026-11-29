@@ -192,6 +192,9 @@ test.describe('celular 375 px', () => {
     expect(await noHScroll(page)).toBe(true);
     await expect(page.locator('.masthead img')).toBeVisible();
     await expect(page.getByRole('link', {name: 'Classificação'})).toBeVisible();
+    // Cabeçalho superior e faixa da semana em uma linha só (compactos no celular)
+    expect(await page.locator('header.top').evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(52);
+    expect(await page.locator('.subbar').evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(48);
     await page.locator('a[href="#game-401873071"]').click();
     await expect(page.locator('.hero')).toBeVisible();
     expect(await noHScroll(page)).toBe(true);

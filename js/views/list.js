@@ -1,5 +1,5 @@
 // Tela da lista de jogos: linhas densas (sem cartões); só o jogo do time favorito vira cartão.
-import {TEAMS, esc, dayLabel, statusHTML, logo, loses, banner, metaBar} from '../util.js';
+import {TEAMS, esc, dayLabel, statusHTML, logo, loses, banner} from '../util.js';
 import {validDate} from '../logic.js';
 
 const isFav = (g, fav) => g.home.abbr === fav || g.away.abbr === fav;
@@ -39,7 +39,7 @@ function block(title, list, byDay){
 
 export function listView(S){
   if (!S.loaded) return banner(S) + '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
-  const h = banner(S) + metaBar(S);
+  const h = banner(S);
   if (!S.games.length) return h + '<p class="empty">Nenhum jogo nesta semana.</p>';
 
   const {fav, live, pre, post} = arrange(S.games, S.fav);

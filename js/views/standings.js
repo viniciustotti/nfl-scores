@@ -1,6 +1,6 @@
 // Tela de classificação (#standings): tabelas planas por divisão ou pela conferência (posição de playoffs).
 // Colunas principais ('p') sempre visíveis; as secundárias ('s') ficam em cinza e somem no celular.
-import {esc, logo, banner, metaBar, divName, CLINCHERS} from '../util.js';
+import {esc, logo, banner, divName, CLINCHERS} from '../util.js';
 
 const COLS = [['V-D', 'record', 'p'], ['PCT', 'pct', 'p'], ['DIF', 'diff', 'p'], ['SEQ', 'streak', 'p'],
   ['PF', 'pf', 's'], ['PA', 'pa', 's'], ['Casa', 'home', 's'], ['Fora', 'road', 's'], ['Div', 'div', 's'], ['Conf', 'conf', 's']];
@@ -21,7 +21,7 @@ const tabs = (items, cur, attr, label, cls) => `<div class="${cls}" role="tablis
 export function standingsView(S){
   const h = banner(S), st = S.standings;
   if (!st) return h + '<div class="sk"></div><div class="sk"></div>';
-  if (!st.confs.length) return h + metaBar(S) + '<p class="empty">Classificação indisponível.</p>';
+  if (!st.confs.length) return h + '<p class="empty">Classificação indisponível.</p>';
 
   const conf = st.confs.find(c => c.name === S.sconf) || st.confs.find(c => c.name === confOf(st, S.fav)) || st.confs[0];
   const allTeams = conf.divisions.flatMap(d => d.teams);
@@ -35,7 +35,7 @@ export function standingsView(S){
   } else {
     body = conf.divisions.map(d => table(divName(d.name), d.teams, S)).join('');
   }
-  return h + metaBar(S) + tabs([['div', 'Divisões'], ['conf', 'Conferência']], S.sview, 'sview', 'Tipo de tabela', 'tabs')
+  return h + tabs([['div', 'Divisões'], ['conf', 'Conferência']], S.sview, 'sview', 'Tipo de tabela', 'tabs')
     + tabs(st.confs.map(c => [c.name, c.name]), conf.name, 'sconf', 'Conferência', 'seg')
     + body + legend + `<p class="foot">Temporada ${esc(st.season)}. Dados da API pública (não oficial) da ESPN.</p>`;
 }

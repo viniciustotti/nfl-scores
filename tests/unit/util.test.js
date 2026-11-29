@@ -79,7 +79,7 @@ test('fmtWeather: converte °F para °C, mph para km/h e omite campos vazios', (
   assert.equal(fmtWeather(null), '');
 });
 test('metaBar: mostra horário quando disponível e botão de atualizar', () => {
-  assert.match(metaBar({updatedAt: Date.parse('2026-11-22T15:42:00Z')}), /Atualizado às .*id="refresh"/);
+  assert.match(metaBar({updatedAt: Date.parse('2026-11-22T15:42:00Z')}), /Atualizado às .*data-refresh/);
   assert.doesNotMatch(metaBar({updatedAt: null}), /Atualizado às/);
-  assert.match(metaBar({updatedAt: null}), /id="refresh"/);
+  assert.match(metaBar({updatedAt: null}), /data-refresh/);
 });

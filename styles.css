@@ -19,37 +19,39 @@ body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-3)/1.5 var(--t
 
 /* cabeçalho */
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.bar{max-width:var(--w);margin:auto;display:flex;align-items:center;gap:6px 14px;padding:4px var(--pad);flex-wrap:wrap}
-/* faixa de abertura com o logotipo (rola com a página) e selo do app na barra fixa */
-.masthead{max-width:var(--w);margin:auto;padding:16px var(--pad) 8px}
+.bar{max-width:var(--w);margin:auto;display:flex;align-items:center;gap:8px;padding:0 var(--pad)}
+/* faixa de abertura com o logotipo (rola com a página) */
+.masthead{max-width:var(--w);margin:auto;padding:12px var(--pad) 4px}
 .masthead h1{margin:0;line-height:0}
 .masthead a{display:block}
-.masthead img{height:88px;width:auto;display:block;margin:0 auto}
-@media(max-width:600px){.masthead img{height:68px}}
-.views{display:flex;gap:4px}
-.views a{display:inline-flex;align-items:center;min-height:44px;padding:0 5px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:2px solid transparent}
+.masthead img{height:66px;width:auto;display:block;margin:0 auto}
+@media(max-width:600px){.masthead{padding:8px var(--pad) 2px}.masthead img{height:48px}}
+.views{display:flex;gap:8px}
+.views a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
 .views a.on{color:var(--ink);border-bottom-color:var(--ink)}
-.week{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
-body[data-view=standings] .week,body[data-view=game] .week,body[data-view=schedule] .week{visibility:hidden}
-.week span{font:600 var(--fs-4) var(--display);min-width:4.5em;text-align:center;white-space:nowrap}
+.subbar{max-width:var(--w);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px var(--pad) 0;flex-wrap:wrap}
+body[data-view=game] .subbar{display:none}
+body[data-view=standings] .week,body[data-view=schedule] .week{display:none}
+.week{display:flex;align-items:center;gap:0}
+.week span{font:600 var(--fs-4) var(--display);min-width:4.2em;text-align:center;white-space:nowrap}
 button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;cursor:pointer}
 button{min-width:44px;font-size:var(--fs-4)}
 button:disabled{opacity:.35;cursor:default}
 select{padding:0 10px;font-size:var(--fs-3);background:var(--card)}
-.week button{border-color:transparent}
-#cur-wk{font-size:var(--fs-2);font-weight:600;color:var(--muted);padding:0 10px;min-width:0;border-color:var(--line)}
+.week button{border-color:transparent;min-width:36px;min-height:36px}
+#cur-wk{font-size:var(--fs-1);font-weight:600;color:var(--muted);padding:0 8px;min-width:0;min-height:32px;border-color:var(--line);margin-inline-start:4px}
 #cur-wk[hidden]{display:none}
 #theme{border-color:transparent;color:var(--muted);font-size:var(--fs-4);padding:0}
 #theme:hover,#cur-wk:hover{color:var(--ink)}
 
-main{max-width:var(--w);margin:auto;padding:12px var(--pad) 40px}
-.meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:var(--fs-1);margin:0 0 8px}
-#refresh{border-color:transparent;color:var(--muted);font-size:var(--fs-4);min-width:36px;min-height:36px;padding:0}
-#refresh:hover{color:var(--ink)}
+main{max-width:var(--w);margin:auto;padding:8px var(--pad) 40px}
+.meta{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:var(--fs-1);margin-inline-start:auto}
+.refresh{border-color:transparent;color:var(--muted);font-size:var(--fs-4);min-width:36px;min-height:36px;padding:0}
+.refresh:hover{color:var(--ink)}
 .game-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
 .game-top .back{margin:0}
-.game-top .meta{margin:0}
-.site-foot{max-width:var(--w);margin:0 auto;padding:14px var(--pad) 36px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:var(--fs-2)}
+.site-foot{max-width:var(--w);margin:0 auto;padding:12px var(--pad) 32px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:var(--fs-2)}
+.site-foot .pref{display:inline-flex;align-items:center;gap:8px}
 .site-foot select{min-height:38px;font-size:var(--fs-2);padding:0 8px;color:var(--muted);background:transparent}
 .notice{border-left:4px solid var(--muted);padding:6px 12px;color:var(--muted);font-size:var(--fs-2);margin:0 0 12px}
 .notice.err{border-left-color:var(--live);color:var(--ink)}
@@ -198,16 +200,11 @@ details[open].card summary h3::after{content:" ▴"}
    que o blur cria às vezes não é pintada, e a barra some deixando só o espaço até a próxima repintura. */
 @media(hover:none){.top{backdrop-filter:none;background:var(--bg)}}
 
-/* celular: cabeçalho em 2 linhas e sem fixar no topo; cartão do favorito com o status em cima */
+/* celular: sem fixar no topo; cartão do favorito com o status em cima */
 @media(max-width:600px){
   .top{position:static}
-  .views{gap:2px}
-  .week{margin-inline-start:0;order:3;width:100%}
-  #theme{margin-inline-start:auto}
-  .week span{min-width:3.8em}
-  .week button{min-width:40px}
-  #cur-wk{margin-inline-start:auto}
-  body[data-view=game] .week,body[data-view=standings] .week,body[data-view=schedule] .week{display:none}
+  .views{gap:4px}
+  .upd-lbl{display:none}
   .g.fav{grid-template-columns:1fr}
   .g.fav .info{grid-row:auto;display:flex;flex-wrap:wrap;gap:2px 10px;padding-top:0;margin-bottom:6px}
   .g.fav .dd{grid-column:1}

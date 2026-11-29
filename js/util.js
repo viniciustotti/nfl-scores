@@ -122,5 +122,5 @@ export function banner(S){
   return h;
 }
 export function metaBar(S){
-  return `<div class="meta"><span>${S.updatedAt ? `Atualizado às ${fmtTime.format(S.updatedAt)}` : ''}</span><button id="refresh" data-k="refresh" aria-label="Atualizar agora" title="Atualizar agora">↺</button></div>`;
+  return `<div class="meta"><span>${S.updatedAt ? `<span class="upd-lbl">Atualizado às </span>${fmtTime.format(S.updatedAt)}` : ''}</span><button class="refresh" data-refresh data-k="refresh" aria-label="Atualizar agora" title="Atualizar agora">↺</button></div>`;
 }

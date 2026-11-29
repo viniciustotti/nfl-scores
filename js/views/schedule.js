@@ -1,5 +1,5 @@
 // Tela de agenda da temporada do time favorito (#schedule).
-import {TEAMS, POST_WEEKS, esc, logo, statusHTML, fullLabel, banner, metaBar} from '../util.js';
+import {TEAMS, POST_WEEKS, esc, logo, statusHTML, fullLabel, banner} from '../util.js';
 
 function resultBadge(g, fav){
   if (g.state === 'post') {
@@ -58,5 +58,5 @@ export function scheduleView(S){
         : gameRow(it.g, fav)).join('')}</div>`
     : '<p class="empty">Agenda indisponível.</p>';
 
-  return h + metaBar(S) + head + body + `<p class="foot">Temporada ${esc(sc.season)}. Dados da API pública (não oficial) da ESPN. Horários no seu fuso.</p>`;
+  return h + head + body + `<p class="foot">Temporada ${esc(sc.season)}. Dados da API pública (não oficial) da ESPN. Horários no seu fuso.</p>`;
 }

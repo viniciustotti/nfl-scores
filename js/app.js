@@ -1,5 +1,5 @@
 // Bootstrap, roteamento por hash, polling e navegação de semanas.
-import {$, TEAMS, POST_WEEKS, store, applyAccent, applyTheme, installLogoFallback} from './util.js';
+import {$, TEAMS, POST_WEEKS, store, fmtTime, applyAccent, applyTheme, installLogoFallback} from './util.js';
 import {getScoreboard, getGame, getStandings, getSchedule, enableDemo} from './api.js';
 import {listView} from './views/list.js';
 import {gameView} from './views/game.js';
@@ -43,6 +43,7 @@ function render({keepScroll = true} = {}){
   setNavCurrent($('#nav-games'), S.view === 'list' || S.view === 'game');
   setNavCurrent($('#nav-st'), S.view === 'standings');
   setNavCurrent($('#nav-sc'), S.view === 'schedule');
+  updMeta();
   if (openDetails?.size) app.querySelectorAll('details').forEach(el => { if (openDetails.has(el.className)) el.open = true; });
   if (scrolls.length) [...app.querySelectorAll('.scroll')].forEach((el, i) => { if (scrolls[i]) el.scrollLeft = scrolls[i]; });
   if (keepScroll) window.scrollTo(0, y);   // o polling não pode jogar a página para o topo
@@ -57,6 +58,11 @@ function updWeek(){
   $('#next').disabled = !stepWeek(S.week, S.type, 1);
   const awayFromCur = S.curType != null && (S.type !== S.curType || S.week !== S.curWeek);
   $('#cur-wk').hidden = !awayFromCur;
+}
+
+function updMeta(){
+  const el = $('#upd');
+  if (el) el.innerHTML = S.updatedAt ? `<span class="upd-lbl">Atualizado às </span>${fmtTime.format(S.updatedAt)}` : '';
 }
 
 function updTheme(){
@@ -160,6 +166,7 @@ sel.addEventListener('change', () => {
 $('#prev').addEventListener('click', () => shiftWeek(-1));
 $('#next').addEventListener('click', () => shiftWeek(1));
 $('#cur-wk').addEventListener('click', () => { if (S.curType != null) goWeek(S.curWeek, S.curType, S.curYear); });
+$('#refresh').addEventListener('click', () => refresh());
 $('#theme').addEventListener('click', () => {
   S.theme = THEMES[(THEMES.indexOf(S.theme) + 1) % THEMES.length];
   store.set('theme', S.theme);
@@ -169,7 +176,7 @@ updWeek();
 updTheme();
 app.addEventListener('click', e => {
   if (e.target.closest('#back')) { if (S.fromApp) history.back(); else location.hash = ''; }
-  if (e.target.closest('#refresh')) { refresh(); return; }
+  if (e.target.closest('[data-refresh]')) { refresh(); return; }
   if (e.target.closest('a.g')) S.fromApp = true;
   const tb = e.target.closest('[data-tab]'), pt = e.target.closest('[data-pteam]');
   if (tb) { S.tab = tb.dataset.tab; render(); }
