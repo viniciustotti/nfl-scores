@@ -61,8 +61,10 @@ function updWeek(){
 }
 
 function updMeta(){
-  const el = $('#upd');
-  if (el) el.innerHTML = S.updatedAt ? `<span class="upd-lbl">Atualizado às </span>${fmtTime.format(S.updatedAt)}` : '';
+  const el = $('#upd'), t = $('#upd-t');
+  if (!el || !t) return;
+  el.hidden = !S.updatedAt;
+  t.textContent = S.updatedAt ? fmtTime.format(S.updatedAt) : '';
 }
 
 function updTheme(){
