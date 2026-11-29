@@ -5,16 +5,17 @@ export const fixture = n => JSON.parse(readFileSync(fileURLToPath(new URL(`../fi
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 // Troca a ESPN, as fontes e os logos por respostas locais. Devolve um contador de chamadas e um "modo falha".
-export async function mockEspn(page, {scoreboard = fixture('scoreboard'), fail = false} = {}){
+export async function mockEspn(page, {scoreboard = fixture('scoreboard'), summary = null, fail = false} = {}){
   const calls = {scoreboard: 0, summary: 0, standings: 0};
   const state = {fail};
   const json = (route, body) => route.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
   await page.route('**/site.api.espn.com/**', route => {
     const u = route.request().url();
     if (state.fail) return route.abort('failed');
-    if (u.includes('/scoreboard')) { calls.scoreboard++; const w = new URL(u).searchParams.get('week');
-      return json(route, w ? {...scoreboard, week: {...scoreboard.week, number: Number(w)}} : scoreboard); }   // devolve a semana pedida
-    if (u.includes('/summary')) { calls.summary++; const id = new URL(u).searchParams.get('event');
+    if (u.includes('/scoreboard')) { calls.scoreboard++; const sp = new URL(u).searchParams, w = sp.get('week'), st = sp.get('seasontype');
+      return json(route, w ? {...scoreboard, week: {...scoreboard.week, number: Number(w)}, season: {...scoreboard.season, ...(st ? {type: Number(st)} : {})}} : scoreboard); }   // devolve a semana/tipo pedidos
+    if (u.includes('/summary')) { calls.summary++; if (summary) return json(route, summary);
+      const id = new URL(u).searchParams.get('event');
       const f = {401873071: 'summary-post', 401873078: 'summary-pre'}[id]; return f ? json(route, fixture(f)) : route.fulfill({status: 404, body: '{}'}); }
     if (u.includes('/standings')) { calls.standings++; return json(route, fixture('standings')); }
     return route.fulfill({status: 404, body: '{}'});

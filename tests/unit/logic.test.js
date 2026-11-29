@@ -17,6 +17,13 @@ test('stepWeek: pré-temporada e limites', () => {
   assert.equal(stepWeek(5, 3, 1), null, 'depois do Super Bowl não existe');
   assert.equal(stepWeek(null, null, 1), null, 'sem semana carregada');
 });
+test('stepWeek: fora de temporada (type 4) e tipo desconhecido', () => {
+  assert.deepEqual(stepWeek(1, 4, -1), {week: 5, type: 3}, 'voltar da offseason vai para o Super Bowl');
+  assert.deepEqual(stepWeek(null, 4, -1), {week: 5, type: 3}, 'offseason sem número de semana ainda volta para o Super Bowl');
+  assert.equal(stepWeek(1, 4, 1), null, 'não avança além da offseason');
+  assert.equal(stepWeek(1, 99, -1), null, 'tipo desconhecido não decrementa indefinidamente');
+  assert.equal(stepWeek(1, 99, 1), null, 'tipo desconhecido não avança');
+});
 
 test('pollDelay: 30 s com jogo ao vivo', () => {
   assert.equal(pollDelay({games: [game('in', -HOUR), game('pre', 10 * HOUR)], now}), 30e3);

@@ -34,6 +34,7 @@ body[data-view=standings] .week,body[data-view=game] .week{visibility:hidden}
 .week span{font:600 var(--fs-4) var(--display);min-width:4.5em;text-align:center;white-space:nowrap}
 button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;cursor:pointer}
 button{min-width:44px;font-size:var(--fs-4)}
+button:disabled{opacity:.35;cursor:default}
 select{padding:0 10px;font-size:var(--fs-3);background:var(--card)}
 .week button{border-color:transparent}
 
