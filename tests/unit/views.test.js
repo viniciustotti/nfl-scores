@@ -111,6 +111,25 @@ test('classificação: divisões em pt-BR, time favorito destacado e colunas sec
   assert.match(html, /<tr class="me">/, 'SEA está na NFC e fica destacado');
   assert.match(html, /<th class="s">PF<\/th>/); assert.match(html, /<th class="p">V-D<\/th>/);
 });
+test('classificação: times em ordem dentro da divisão, mesmo quando a ESPN manda os já definidos primeiro', async () => {
+  const s = clone(fixture('standings'));
+  const east = s.children[1].children[0].standings;
+  east.entries.unshift(east.entries.pop());   // eliminado no topo, como a ESPN faz no fim da temporada
+  const order = async () => (await getStandings()).confs[1].divisions[0].teams.map(t => t.abbr);
+  mockFetch({standings: s});
+  assert.deepEqual(await order(), ['NYG', 'DAL', 'WSH', 'PHI']);
+
+  east.entries.forEach(e => { e.stats = e.stats.filter(x => x.name !== 'playoffSeed'); });
+  mockFetch({standings: s});
+  assert.deepEqual(await order(), ['NYG', 'DAL', 'WSH', 'PHI'], 'sem a posição, vale o aproveitamento');
+});
+test('classificação: empate no aproveitamento segue a posição da ESPN (critérios de desempate)', async () => {
+  const s = clone(fixture('standings'));
+  s.children[1].children[1].standings.entries.reverse();
+  mockFetch({standings: s});
+  const north = (await getStandings()).confs[1].divisions[1].teams.map(t => t.abbr);
+  assert.deepEqual(north, ['DET', 'CHI', 'MIN', 'GB']);
+});
 test('classificação: conferência tem posições 1 a 16 e a linha de playoffs após a 7ª', async () => {
   mockFetch({standings: fixture('standings')});
   const html = standingsView({...base, standings: await getStandings(), sview: 'conf'});

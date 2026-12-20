@@ -168,6 +168,10 @@ export async function getGame(id){
   return normDetail(raw, id);
 }
 
+// A ESPN põe no topo da divisão quem já tem situação definida (até os eliminados). A posição na conferência
+// já traz os critérios de desempate da NFL; sem ela, vale o aproveitamento.
+const byRank = (a, b) => a.seed - b.seed || (Number(b.pct) || 0) - (Number(a.pct) || 0);
+
 // Classificação por conferência e divisão (uma requisição, level=3). Ordem das divisões: a da ESPN.
 export async function getStandings(){
   const raw = demo ? demo.standings() : await getJSON(STANDINGS_API + '?level=3');
@@ -175,7 +179,7 @@ export async function getStandings(){
     season: raw.season?.displayName || raw.season?.year || '',
     confs: (raw.children || []).map(c => ({
       name: c.abbreviation || c.name,
-      divisions: (c.children || []).map(d => ({name: d.name, teams: (d.standings?.entries || []).map(normStanding)}))
+      divisions: (c.children || []).map(d => ({name: d.name, teams: (d.standings?.entries || []).map(normStanding).sort(byRank)}))
     }))
   };
 }
